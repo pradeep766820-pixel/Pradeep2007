@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Question Papers</title>
+    <link rel="stylesheet" href="exam.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Welcome To YOU</h1>
+        <div class="form-box">
+            <form id="studentForm">
+                <div class="form-group">
+                    <h3>Enter your name:</h3>
+                    <input type="text" id="name" name="name" placeholder="Enter your name" required oninput="cleanName(this)">
+                </div>
+                
+                <div class="form-group">
+                    <h3>Enter your Roll Number:</h3>
+                    <input type="text" id="rollno" name="rollno" placeholder="Enter your roll number" required oninput="formatPin(this)">
+                </div>
+
+                <button type="submit" id="submitBtn">Submit</button>
+
+                <div id="pinError" style="display:none;color:#b00020;margin-top:8px;">
+                    Invalid Roll Number format. Expected like 123-EEE-001.
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        function cleanName(input) {
+            input.value = input.value.replace(/[^a-zA-Z\s]/g, '');
+        }
+
+        // 2. Format PIN to Uppercase
+        function formatPin(input) {
+            input.value = input.value.toUpperCase();
+        }
+
+        // 3. Validate Roll Number Format
+        function validateRollNumber() {
+            const pinValue = document.getElementById('rollno').value.trim();
+            const pinRegex = /^\d+-(CME|EEE|ECE|ME|CE|CM|M|C|EE|EC)-\d{3}$/;
+            const err = document.getElementById('pinError');
+
+            if (pinRegex.test(pinValue)) {
+                err.style.display = 'none';
+                return true;
+            } else {
+                err.style.display = 'block';
+                return false;
+            }
+        }
+
+        // 4. Handle Form Submission to Google Sheets
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbw4jPzSnhtkN0-F4a9hocl7K_t3EPjDzP31LDHwYN3UpFeiJEUKmiF-vwEOHm_fkURd/exec';
+        const form = document.getElementById('studentForm');
+
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+
+            // Validate roll number format before submission
+            if (!validateRollNumber()) {
+                return false;
+            }
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = "Saving...";
+
+            // Use FormData to grab all input values automatically
+            fetch(scriptURL, {
+                method: 'POST',
+                body: new FormData(form),
+                mode: 'no-cors' // This is the secret sauce for Google Scripts
+            })
+            .then(response => {
+                // With 'no-cors', we won't get a standard JSON response,
+                // but if the code reaches here, it usually means success.
+                alert("Success! Data saved to Google Sheet.");
+                form.reset();
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = "Submit";
+                // Navigate to next page after successful submission
+                window.location.href = 'conter.html';
+            })
+            .catch(error => {
+                console.error('Error!', error.message);
+                alert("Error! Check the console (F12) for details.");
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = "Submit";
+            });
+        });
+    </script>
+</body>
+</html>
